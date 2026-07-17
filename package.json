@@ -1,0 +1,60 @@
+{
+  "name": "c_cpe",
+  "version": "1.0.0",
+  "description": "Welcome to your new CAP project.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "cds-serve"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "@cap-js/hana": "^3",
+    "@sap/cds": "^10.0.3",
+    "@sap/xssec": "^4"
+  },
+  "devDependencies": {
+    "@cap-js/sqlite": "^3",
+    "@sap/cds-dk": "^10"
+  },
+  "private": true,
+  "cds": {
+    "requires": {
+      "[production]": {
+        "auth": "xsuaa"
+      },
+      "auth": {
+        "kind": "mocked",
+        "users": {
+          "alice": {
+            "roles": [
+              "Employee"
+            ],
+            "attr": {
+              "email": "alice@sinova.com"
+            }
+          },
+          "bob": {
+            "roles": [
+              "Manager"
+            ],
+            "attr": {
+              "email": "bob@sinova.com"
+            }
+          }
+        }
+      },
+      "ExchangeRateService": {
+        "kind": "rest",
+        "credentials": {
+          "url": "https://open.er-api.com/v6"
+        },
+        "timeout": 3000
+      }
+    }
+  },
+  "allowScripts": {
+    "mbt@1.2.49": true
+  }
+}
