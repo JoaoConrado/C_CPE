@@ -19,7 +19,7 @@ modules:
       builder: custom
       commands:
         - npm install
-        - npx ui5 build --all
+        - npx ui5 build
       supported-platforms: []
       build-result: dist
 
@@ -55,10 +55,9 @@ modules:
     build-parameters:
       build-result: resources
       requires:
-        - artifacts:
-            - expensereports.zip
+        - artifacts: ['*']
           name: c_cpe-expensereports
-          target-path: resources/
+          target-path: resources/expensereports/
     requires:
       - name: c_cpe-auth
       - name: srv-api
