@@ -186,10 +186,73 @@ Role Collections são geradas automaticamente no `mta.yaml` a partir do `xs-secu
 
 ---
 
+## Fase 1.5 — Fiori Elements (UI)
+
+Tudo isso vive no `service.cds`, em cima da entidade projetada — não precisa de código de UI manual:
+
+```cds
+@UI.headerInfo: { typeName: 'X', typeNamePlural: 'Xs', title: { value: 'campo' } }
+@UI.selectionFields: [ campoA, campoB ]     // filtros do List Report
+@UI.lineItem: [ { value: campo, label: 'Rótulo', criticality: campoCriticality } ]
+@UI.facets: [
+  { $Type: 'UI.ReferenceFacet', ID: 'Geral', Label: 'Dados Gerais', Target: '@UI.FieldGroup#Geral' },
+  { $Type: 'UI.ReferenceFacet', ID: 'Itens', Label: 'Itens', Target: 'itemsAssociation/@UI.LineItem' }
+]
+@UI.fieldGroup#Geral: { Data: [ { Value: campo, Label: 'Rótulo' } ] }
+entity X as projection on db.X { *, case when a then 1 else 0 end as campoCriticality : Integer };
+```
+
+**Value help sem entidade extra:** se o campo for baseado num `type ... enum { A; B; C; }` no `schema.cds`, o CAP anota `@assert.range` sozinho e o Fiori já mostra dropdown fixo — não precisa criar entidade tipo "categorias" à parte (isso não é nem sintaxe CDS válida como projection-on-array literal).
+
+⚠️ **CASE em CDS**: usar a forma "searched case" (`case when cond then x ... end`), não a forma "simple case" (`case campo when valor then x end`) — a segunda não compila.
+
+**Validar sem abrir navegador**, direto no terminal:
+```bash
+curl -u user: "http://localhost:4004/odata/v4/servico/\$metadata" | grep -o 'Term="UI\.[^"]*"'   # confirma que as annotations compilaram
+curl -o /dev/null -w "%{http_code}" -u user: "http://localhost:4004/\$fiori-preview/Servico/Entidade"  # 200 = preview funcional
+```
+
+**App Fiori Elements standalone** (pra empacotar/deployar fora do preview automático), estrutura mínima:
+```
+app/<nome>/
+├── webapp/manifest.json   # sap.app.dataSources apontando pro OData; sap.ui5.routing com ListReport/ObjectPage
+├── webapp/Component.js     # extends sap/fe/core/AppComponent, metadata: { manifest: "json" }
+├── webapp/index.html       # só pra teste local no navegador
+├── ui5.yaml                  # framework SAPUI5 + libs (sap.fe.templates, sap.ui.comp, etc.)
+└── package.json               # devDependencies: @ui5/cli, @sap/ux-ui5-tooling
+```
+Pra isso empacotar no deploy, o `mta.yaml` precisa de um módulo `type: html5` próprio (builder custom rodando `ui5 build`) **além** do `com.sap.application.content` — o `cds build` sozinho **não builda UI5**, só `db`/`srv`. Sem `@sap/ux-ui5-tooling` + `@ui5/cli` instalados como devDependency, nem o `ui5 build` roda.
+
+---
+
+## Fase 6 — CI/CD, Logging, Work Zone
+
+```bash
+cds add github-actions         # gera .github/workflows/{test,cf,release}.yaml
+cds add application-logging     # bind do Application Logging Service no mta.yaml
+cds add workzone-standard       # traz junto destination + html5-repo; gera módulos de app-deployer
+```
+
+**GitHub Actions pra deploy de verdade** precisa de secrets configurados no repo (Settings → Secrets and variables → Actions): `CF_API`, `CF_ORG`, `CF_SPACE`, `CF_USERNAME`, `CF_PASSWORD` (ou vars pros não-sensíveis). Sem isso o workflow existe mas falha ao rodar.
+
+**Work Zone** não é só anotação — o `app-deployer` (`com.sap.application.content`) precisa referenciar o artefato já empacotado de cada app HTML5:
+```yaml
+build-parameters:
+  build-result: resources
+  requires:
+    - artifacts: [ nome-do-app.zip ]
+      name: <nome-do-modulo-html5>
+      target-path: resources/
+```
+Depois do deploy, criar o site em si (tile, grupo, role) ainda é manual no Cockpit — BTP Cockpit → Work Zone → Sites → Create Site → adicionar o app do HTML5 Repository como tile.
+
+---
+
 ## Ainda pendente de praticar (gaps conhecidos)
 
-- **Fiori Elements / UI** — annotations `@UI.lineItem`, `@UI.facet`, `@UI.selectionField`, `@Common.ValueList`; List Report + Object Page
-- **SAP Build Work Zone** — integração de tile/launchpad
-- **CI/CD + Application Logging** — Fase 6
+- **Redeploy final no BTP** com UI + logging + Work Zone — sessão foi interrompida por expiração do `cf login`; falta rodar `cf login` de novo e `cf deploy mta_archives/c_cpe_1.0.0.mtar`
+- **Criar o site do Work Zone no Cockpit** (tile, grupo, role) — depende do redeploy acima
+- **Configurar secrets do GitHub Actions** e validar uma execução real do pipeline
+- **Testar o app Fiori Elements num navegador de verdade** (só validamos via curl/HTTP status, nunca abrimos visualmente)
 - **BAS de verdade** — nunca testado; treinar o fluxo "aba do claude.ai ao lado + copiar/colar manual", já que a extensão do Claude Code provavelmente não roda lá dentro
 - **Simulado cronometrado** — refazer os checkpoints sem ajuda automatizada, só validação

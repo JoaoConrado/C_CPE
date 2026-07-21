@@ -1,0 +1,86 @@
+{
+  "_version": "1.59.0",
+  "sap.app": {
+    "id": "expensereports",
+    "type": "application",
+    "applicationVersion": { "version": "1.0.0" },
+    "title": "Relatórios de Despesa",
+    "description": "App Fiori Elements (List Report + Object Page) para o ExpenseService",
+    "dataSources": {
+      "mainService": {
+        "uri": "/odata/v4/expense/",
+        "type": "OData",
+        "settings": { "odataVersion": "4.0" }
+      }
+    }
+  },
+  "sap.ui": {
+    "technology": "UI5",
+    "deviceTypes": { "desktop": true, "tablet": true, "phone": true }
+  },
+  "sap.ui5": {
+    "dependencies": {
+      "minUI5Version": "1.108.0",
+      "libs": {
+        "sap.fe.templates": {}
+      }
+    },
+    "models": {
+      "": {
+        "dataSource": "mainService",
+        "settings": {
+          "synchronizationMode": "None",
+          "operationMode": "Server",
+          "autoExpandSelect": true,
+          "earlyRequests": true
+        }
+      }
+    },
+    "routing": {
+      "routes": [
+        {
+          "pattern": ":?query:",
+          "name": "ExpenseReportsList",
+          "target": "ExpenseReportsList"
+        },
+        {
+          "pattern": "ExpenseReports({key}):?query:",
+          "name": "ExpenseReportsObjectPage",
+          "target": "ExpenseReportsObjectPage"
+        }
+      ],
+      "targets": {
+        "ExpenseReportsList": {
+          "type": "Component",
+          "id": "ExpenseReportsList",
+          "name": "sap.fe.templates.ListReport",
+          "options": {
+            "settings": {
+              "entitySet": "ExpenseReports",
+              "variantManagement": "Page",
+              "navigation": {
+                "ExpenseReports": {
+                  "detail": { "route": "ExpenseReportsObjectPage" }
+                }
+              }
+            }
+          }
+        },
+        "ExpenseReportsObjectPage": {
+          "type": "Component",
+          "id": "ExpenseReportsObjectPage",
+          "name": "sap.fe.templates.ObjectPage",
+          "options": {
+            "settings": {
+              "entitySet": "ExpenseReports"
+            }
+          }
+        }
+      }
+    }
+  },
+  "sap.fiori": {
+    "registrationIds": [],
+    "archeType": "transaction"
+  }
+}

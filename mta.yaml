@@ -4,6 +4,7 @@ version: 1.0.0
 description: "Welcome to your new CAP project."
 parameters:
   enable-parallel-deployments: true
+  deploy_mode: html5-repo
 build-parameters:
   before-all:
     - builder: custom
@@ -11,6 +12,17 @@ build-parameters:
         - npm ci
         - npx cds build --production
 modules:
+  - name: c_cpe-expensereports
+    type: html5
+    path: app/expensereports
+    build-parameters:
+      builder: custom
+      commands:
+        - npm install
+        - npx ui5 build --all
+      supported-platforms: []
+      build-result: dist
+
   - name: c_cpe-srv
     type: nodejs
     path: gen/srv
@@ -27,6 +39,7 @@ modules:
       - name: c_cpe-auth
       - name: c_cpe-destination
       - name: c_cpe-db
+      - name: c_cpe-logging
 
   - name: c_cpe-db-deployer
     type: hdb
@@ -35,6 +48,67 @@ modules:
       buildpack: nodejs_buildpack
     requires:
       - name: c_cpe-db
+
+  - name: c_cpe-app-deployer
+    type: com.sap.application.content
+    path: .
+    build-parameters:
+      build-result: resources
+      requires:
+        - artifacts:
+            - expensereports.zip
+          name: c_cpe-expensereports
+          target-path: resources/
+    requires:
+      - name: c_cpe-auth
+      - name: srv-api
+      - name: c_cpe-html5-repo-host
+        parameters:
+          content-target: true
+          config:
+            HTML5Runtime_enabled: true
+    parameters:
+      config:
+        destinations:
+          - Name: srv-api
+            URL: ~{srv-api/srv-url}
+            Authentication: NoAuthentication
+            Type: HTTP
+            ProxyType: Internet
+            ForwardAuthToken: true
+            DynamicDestination: true
+
+  - name: c_cpe-destinations
+    type: com.sap.application.content
+    requires:
+      - name: c_cpe-auth
+        parameters:
+          service-key:
+            name: c_cpe-auth-key
+      - name: c_cpe-html5-repo-host
+        parameters:
+          service-key:
+            name: c_cpe-html5-repo-host-key
+      - name: srv-api
+      - name: c_cpe-destination
+        parameters:
+          content-target: true
+    build-parameters:
+      no-source: true
+    parameters:
+      content:
+        instance:
+          existing_destinations_policy: update
+          destinations:
+            - Name: c_cpe-html5-repository
+              ServiceInstanceName: c_cpe-html5-repo-host
+              ServiceKeyName: c_cpe-html5-repo-host-key
+              sap.cloud.service: c_cpe.service
+            - Name: c_cpe-auth
+              Authentication: OAuth2UserTokenExchange
+              ServiceInstanceName: c_cpe-auth
+              ServiceKeyName: c_cpe-auth-key
+              sap.cloud.service: c_cpe.service
 
 resources:
   - name: c_cpe-auth
@@ -68,8 +142,21 @@ resources:
     parameters:
       service: destination
       service-plan: lite
+    requires:
+      - name: srv-api
   - name: c_cpe-db
     type: com.sap.xs.hdi-container
     parameters:
       service: hana
       service-plan: hdi-shared
+  - name: c_cpe-logging
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: application-logs
+      service-plan: standard
+
+  - name: c_cpe-html5-repo-host
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: html5-apps-repo
+      service-plan: app-host

@@ -1,0 +1,9 @@
+{
+  "name": "expensereports",
+  "version": "1.0.0",
+  "private": true,
+  "devDependencies": {
+    "@ui5/cli": "^3",
+    "@sap/ux-ui5-tooling": "^1"
+  }
+}

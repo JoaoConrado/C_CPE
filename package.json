@@ -16,7 +16,9 @@
   },
   "devDependencies": {
     "@cap-js/sqlite": "^3",
-    "@sap/cds-dk": "^10"
+    "@sap/cds-dk": "^10",
+    "@sap/ux-ui5-tooling": "^1.29.0",
+    "@ui5/cli": "^4.0.58"
   },
   "private": true,
   "cds": {
@@ -51,7 +53,11 @@
           "url": "https://open.er-api.com/v6"
         },
         "timeout": 3000
-      }
+      },
+      "application-logging": true,
+      "destinations": true,
+      "html5-repo": true,
+      "workzone": true
     }
   },
   "allowScripts": {

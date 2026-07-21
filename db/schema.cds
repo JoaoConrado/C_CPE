@@ -23,9 +23,13 @@ entity ExpenseReports : cuid, managed {
   totalAmount : Decimal(15,2) @readonly;
 }
 
+type CategoryEnum : String(40) enum {
+  Travel; Meals; Lodging; Other;
+} default #Other;
+
 entity ExpenseItems : cuid {
   report      : Association to ExpenseReports @mandatory;
-  category    : String(40) @mandatory; // Travel | Meals | Lodging | Other
+  category    : CategoryEnum @mandatory; // enum vira value help fixo na UI (@assert.range automático)
   description : String(200);
   amount      : Decimal(15,2) @mandatory;
   currency    : String(3) default 'BRL';
